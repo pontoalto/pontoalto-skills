@@ -74,7 +74,7 @@ Os commands dependem dos MCP servers do PontoAlto:
 
 As instruções dos MCP servers (convenções de R$, datas, modelo de escrita via sugestões, actions disponíveis) vêm diretamente do próprio servidor. As skills do plugin complementam com o que o MCP não fornece:
 
-- `financial-domain` — escala de confidence, contexto financeiro brasileiro (regimes, DRE, adquirente de cartão), marcações fiscais da categoria pela inbox (`set_category_accounting`), exceções ao modelo de sugestões
+- `financial-domain` — escala de confidence, contexto financeiro brasileiro (regimes, DRE, RET da incorporação, adquirente de cartão), marcações fiscais da categoria pela inbox (`set_category_accounting`), exceções ao modelo de sugestões
 - `categorization` — fluxos específicos de categorização (automático, consulta WhatsApp, manual) e divisão de lançamentos (`split_transaction`) quando um pagamento cobre naturezas diferentes
 - `reconciliation` — liquidações e conciliação detalhada: sugestões `reconcile_sale` via `create_suggestion` em lote (nunca `bulk_create_suggestions`, que só categoriza) e o status da venda depois de aprovar (Totalmente × Parcialmente Reconciliado)
 - `cost-analysis` — custo do item vendido (`SaleItem` × `CostItem`, casamento por nome), as sete views do `get_cost_analysis`, base de data venda vs produção, margem bruta vs de contribuição, markup como multiplicador, e a action `set_item_cost` (cadastra item + vigência pela inbox, com âncora `cost_item` ou `sale_item` conforme o item já exista)
@@ -82,7 +82,7 @@ As instruções dos MCP servers (convenções de R$, datas, modelo de escrita vi
 - `fiscal-classification` — notas fiscais do DRE Contábil: o que o sistema já faz sozinho (regras na importação e conciliação nota × pagamento com certeza pelo CNPJ no PIX ou pelo fornecedor), `analyze_fiscal_classification` (grupos pendentes com `suggested_categories` por contraparte, pagamentos do fornecedor e serviço), `list_fiscal_documents` (candidatos com `confirmed_by`), as actions `classify_fiscal_items` (com `create_rule`) e `link_fiscal_payment` com `suggestable_type="fiscal_document"`, notas por estabelecimento (cada tenant só com o CNPJ completo do perfil, `by_establishment`) e a regra de LGPD (paciente é só "Pessoa física")
 - `provider-management` — fornecedores, competência e identificação de quem pagou/recebeu (`set_label`, grava a Identificação sem mexer na descrição do extrato)
 - `bills-management` — Contas a Pagar/Receber: agendamento (single/recorrente), marcação como pago (via extrato ou Caixa) e cancelamento de séries — sempre via sugestões na inbox
-- `project-management` — obras de incorporadora. Obra→Etapa é hierarquia; Tipo de Custo é dimensão global (não é nível da árvore). Cadastro é escrita direta admin-only (`save_project`, `save_cost_type`, `delete_project`), mas **atribuir** obra a lançamento passa pela inbox via action `link_project`
+- `project-management` — obras de incorporadora. Obra→Etapa é hierarquia; Tipo de Custo é dimensão global (não é nível da árvore). Cadastro (inclusive a opção da obra pelo RET) é escrita direta admin-only (`save_project`, `save_cost_type`, `delete_project`), mas **atribuir** obra a lançamento passa pela inbox via action `link_project`
 - `sale-sources` — DSL de fontes customizadas, loop de preview, exceção à inbox (escrita direta em `save_sale_source_definition` / `delete_sale_source_definition`)
 
 ## Desenvolvimento local

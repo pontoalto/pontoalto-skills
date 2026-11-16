@@ -1,7 +1,7 @@
 ---
 name: project-management
-description: "Gestão de obras (incorporadora) no PontoAlto: cadastro de obras/etapas/tipos de custo via escrita direta, atribuição de lançamentos via sugestões (link_project) e leitura do resultado por obra."
-version: 0.1.0
+description: "Gestão de obras (incorporadora) no PontoAlto: cadastro de obras/etapas/tipos de custo e opção pelo RET via escrita direta, atribuição de lançamentos via sugestões (link_project) e leitura do resultado por obra."
+version: 0.2.0
 ---
 
 # Obras (Incorporadora)
@@ -34,8 +34,8 @@ Nunca atribua obra a lançamento por escrita direta. Não existe tool para isso 
 ## Tools
 
 ```
-list_projects(only_assignable?, search?)   → obras + etapas + contagem de lançamentos
-save_project(...)                          → cria/atualiza obra e etapas (upsert por nome)
+list_projects(only_assignable?, search?)   → obras + etapas + contagem de lançamentos + opção pelo RET
+save_project(...)                          → cria/atualiza obra, etapas e RET (upsert por nome)
 delete_project(id)                         → só obra sem lançamentos
 list_cost_types(only_active?)              → tipos de custo
 save_cost_type(...)                        → cria/atualiza; seed_defaults cria os padrões
@@ -57,6 +57,24 @@ Feito o mapa, **`categorize_transaction` já preenche o tipo de custo** — incl
 ### Se o plano de contas não for de incorporadora
 
 Tenants novos nascem com o **DRE genérico**, não o de incorporadora — isso é comportamento intencional do sistema. Se `list_categories` não mostrar "Aquisição de Terrenos", "Cimento, Areia e Brita", "Empreiteiros e Construtoras", avise o gestor que ele precisa rodar **Reorganizar DRE → Incorporadora** na tela de Categorias antes. Não há tool MCP para isso.
+
+## RET da Obra
+
+Obra com patrimônio de afetação pode optar pelo RET (regras e alíquotas na skill `financial-domain`). A opção é do cadastro da obra, escrita direta como o resto do cadastro:
+
+```
+save_project(id: X, ret_modality: "geral", ret_opted_at: "2026-03", ret_cnpj: "12.345.678/0001-90")
+save_project(id: X, ret_ibs_cbs_option: true)   → IBS/CBS no RET desde 2027 (LC 214/2025, art. 485)
+save_project(id: X, ret_modality: "")           → remove o RET
+```
+
+- `ret_modality`: `geral` (4%) ou `interesse_social` (1%, compradora na Faixa Urbano 1 do MCMV)
+- `ret_opted_at` (YYYY-MM) é obrigatório com a modalidade: o RET só vale a partir desse mês
+- `ret_ibs_cbs_option` exige o RET e só vale para opção feita antes de 2029
+- `list_projects` devolve os mesmos campos — confira antes de explicar o imposto de uma obra
+- Modalidade e opção do art. 485 são decisão do contador: confirme com o gestor antes de gravar
+
+O RET incide sobre os **recebimentos com a obra vinculada**. Por isso, nos créditos de uma obra no RET, vincule a obra nas parcelas das vendas e nos juros/correção delas, e **não** vincule obra em aluguel nem em rendimento de aplicação — esses ficam no regime normal, e com a obra entrariam na base do RET.
 
 ## Atribuir Lançamentos a Obras
 
@@ -137,3 +155,4 @@ save_project(id: X, is_active: false)      → mesmo efeito
 - Etapa errada é pior que etapa vazia: na dúvida, atribua só a obra
 - Nunca atribua obra por escrita direta — sempre via sugestão
 - Margem negativa em obra em andamento não é anomalia
+- Aluguel e rendimento de aplicação nunca levam obra — com obra no RET, entrariam na base do imposto

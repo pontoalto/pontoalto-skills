@@ -1,7 +1,7 @@
 ---
 name: financial-domain
-description: "Contexto de domínio financeiro brasileiro que complementa as instruções do MCP PontoAlto: escala de confidence, regimes tributários, DRE por competência, DRE Contábil e impostos por regime (PIS/COFINS cumulativo × não cumulativo, IRPJ/CSLL anual ou trimestral, prejuízo fiscal), taxas de cartão (MDR e antecipação), repasses de adquirente de cartão e tipos de reconciliação."
-version: 0.7.0
+description: "Contexto de domínio financeiro brasileiro que complementa as instruções do MCP PontoAlto: escala de confidence, regimes tributários, DRE por competência, DRE Contábil e impostos por regime (PIS/COFINS cumulativo × não cumulativo, IRPJ/CSLL anual ou trimestral, prejuízo fiscal, RET da incorporação), taxas de cartão (MDR e antecipação), repasses de adquirente de cartão e tipos de reconciliação."
+version: 0.8.0
 ---
 
 # PontoAlto — Domínio Financeiro
@@ -38,7 +38,7 @@ Usada para decidir se cria sugestão, apresenta ao gestor ou descarta.
 `get_reports(report=dre_contabil)` é outro relatório que o `dre`: monta o resultado por competência com as notas fiscais classificadas, os lançamentos manuais e os impostos calculados pelo regime — o extrato só entra nas contas com fonte "extrato". Cada grupo traz `managerial_total` (o mesmo grupo no DRE gerencial): diferença entre os dois é esperada, não erro.
 
 - **No contábil vale o imposto calculado, não a guia**: nas contas de imposto, o DARF/DAS/ISS pago no extrato não entra — entra o imposto do mês da nota, ou o valor apurado que o gestor registrou na tela. A guia continua no DRE gerencial e no fluxo de caixa. Nunca some a guia ao imposto do contábil
-- **Sem perfil fiscal, sem imposto**: o aviso "Sem perfil fiscal vigente…" em `warnings` quer dizer que o DRE Contábil não calculou imposto nenhum naquele mês. Diga ao gestor que falta cadastrar o perfil fiscal; não estime o imposto pela guia paga
+- **Sem perfil fiscal, sem imposto**: o aviso "Sem perfil fiscal vigente…" em `warnings` quer dizer que o DRE Contábil não calculou imposto do regime naquele mês (só o RET das obras, que depende só da obra). Diga ao gestor que falta cadastrar o perfil fiscal; não estime o imposto pela guia paga
 - **Repasse sempre os `warnings`**: notas a classificar, imposto sem categoria marcada, saldo de prejuízo fiscal não registrado, perfil no regime de caixa
 - **Memorial**: cada item de `taxes` traz `base`, `rate`, `memo` (a conta passo a passo), `withheld` e `due_date`. `estimated=true` é estimativa (Lucro Real: o valor oficial vem do e-Lalur); `informed_return=true` é o valor apurado registrado pelo gestor
 - **Marcações fiscais da categoria vão pela inbox**: `set_category_accounting` (ver abaixo). Valor apurado, saldo de prejuízo fiscal e perfil fiscal continuam só na tela (página DRE Contábil e cadastro do perfil fiscal) — oriente o gestor, não existe action para eles
@@ -64,7 +64,7 @@ Usada para decidir se cria sugestão, apresenta ao gestor ou descarta.
 | `pis_cofins_cumulative` | `true` cumulativo, `false` não cumulativo, `null` herdar | Regime do PIS/COFINS da receita no Lucro Real |
 | `generates_pis_cofins_credit` | bool | Custo que gera crédito (só compra de pessoa jurídica com documento) |
 | `pis_cofins_credit_non_cumulative_only` | bool | Custo só da receita não cumulativa: crédito inteiro, sem rateio |
-| `tax_kind` | `das` `iss` `pis` `cofins` `icms` `irpj` `csll` ou `null` | Categoria que recebe o imposto calculado (a guia do extrato deixa de somar) |
+| `tax_kind` | `das` `iss` `pis` `cofins` `icms` `irpj` `csll` `ret_pis_cofins` `ret_ibs_cbs` `ret_irpj_csll` ou `null` | Categoria que recebe o imposto calculado (a guia do extrato deixa de somar) |
 | `accounting_source` | `nota` `extrato` `calculado` `manual` `patrimonial` ou `null` | De onde o DRE Contábil tira o valor |
 | `accounting_dre_group` | grupo do DRE ou `null` | Outro grupo só no contábil (ex.: MDR em despesas operacionais) |
 | `is_payroll`, `generates_icms_credit` | bool | Folha (Fator R) e crédito de ICMS |
@@ -84,6 +84,26 @@ Usada para decidir se cria sugestão, apresenta ao gestor ou descarta.
   - Obstetrícia (04.11), reprodução assistida (04.18) e coleta (04.20) dependem de quem presta: não são cumulativas automáticas. Se a clínica médica ou o laboratório presta, a categoria precisa da marcação de cumulativo
 - **IRPJ/CSLL**: anual por estimativa (LAIR acumulado no ano, guia todo mês) ou trimestral, conforme o perfil fiscal (cada trimestre fecha sozinho; a guia vence no último dia útil do mês seguinte ao trimestre). A provisão do mês é o devido no acumulado menos o que já foi provisionado
 - **Prejuízo fiscal de anos anteriores**: compensa até 30% do lucro com o saldo do início do ano (Parte B do e-Lalur), registrado pelo gestor na página do DRE Contábil, um por ano. No trimestral, o prejuízo de um trimestre soma ao saldo dos seguintes. O saldo não passa sozinho para o ano seguinte — o aviso "Saldo de prejuízo fiscal de AAAA não registrado" pede o do ano
+
+### RET da incorporação
+
+Regime Especial de Tributação (Lei 10.931/2004; IN RFB 2.179/2024) para incorporadora com patrimônio de afetação. É **opção de cada obra** (cadastro na skill `project-management`): a mesma empresa pode ter obras no RET e o resto no regime normal. Um percentual único sobre a receita **recebida** no mês, num DARF no CNPJ da incorporação, pago em definitivo.
+
+- **Base**: receita bruta (venda das unidades) dos lançamentos do extrato vinculados à obra + receitas financeiras da obra (juros e correção das parcelas) − distratos, devoluções e descontos da obra (deduções da receita do extrato com a obra; devolução acima do recebido abate os meses seguintes). Comissão de corretagem não abate: no DRE Contábil ela vai para despesas operacionais. Só a partir do mês da opção; antes, a receita da obra fica no regime normal. A nota fiscal herda a obra do pagamento vinculado a ela; lançamento manual não carrega obra e não entra. Recebimento da obra numa conta de receita que não usa o extrato no DRE Contábil (sem nota vinculada) fica fora do RET — há aviso por obra: oriente a mudar a fonte da conta para `extrato`
+- **Fora do RET**: receita de serviço (medição, administração de obra, da NFS-e), aluguel e rendimento de aplicação seguem no regime normal — não vincule obra nesses lançamentos (conta com grupo de presunção "base integral" fica no regime normal mesmo com obra)
+- **Alíquotas**:
+
+| Parcela | Geral (4%) | Interesse social (1%) | Quando |
+|---|---|---|---|
+| IRPJ + CSLL | 1,26% + 0,66% = 1,92% | 0,31% + 0,16% = 0,47% | sempre |
+| PIS + COFINS | 0,37% + 1,71% = 2,08% | 0,09% + 0,44% = 0,53% | até 2026 |
+| IBS/CBS (opção do art. 485 da LC 214/2025) | 2,08% | 0,53% | desde 2027 |
+
+- **Desde 2027 sem a opção do art. 485**: PIS/COFINS continuam sobre o recebimento das vendas feitas até 2026 (LC 214, art. 408, § 3º) — o DRE calcula sobre todo o recebimento, por prudência, e o memorial avisa que venda feita a partir de 2027 vai para o IBS/CBS das operações com imóveis (registre o valor apurado)
+- **No DRE Contábil**: "RET — PIS/COFINS" e "RET — IBS/CBS" nas deduções da receita; "RET — IRPJ/CSLL" nos impostos sobre o lucro. O memorial traz uma linha por obra (base, alíquota de cada parcela, valor), o código do DARF (4095 geral até 2026, 1068 interesse social) e o CNPJ da incorporação. Vence no dia 20 do mês seguinte (dia útil seguinte se não houver expediente)
+- **Categoria do DARF**: marque com `tax_kind` `ret_pis_cofins` / `ret_ibs_cbs` / `ret_irpj_csll` e `accounting_source` `calculado`, senão o pagamento no extrato soma de novo ao imposto calculado
+- **Regime normal**: a receita do RET sai da base dos impostos do Presumido/Real. No Lucro Real, o LAIR exclui receitas, custos e despesas das obras no RET e rateia as despesas indiretas (despesas operacionais sem obra) pela proporção do custo direto das obras no RET; o memorial do IRPJ mostra o que saiu do LAIR e o percentual (inclusive em mês de obra sem recebimento). Com a opção do art. 485, desde 2027 o IBS/CBS das compras da obra vai para o custo, sem crédito
+- **Simples Nacional**: incorporadora não pode ser do Simples (LC 123, art. 17, XIV). O aviso aparece se o perfil for do Simples com obra no RET — repasse ao gestor e ao contador
 
 ### Taxas de cartão
 

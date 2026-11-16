@@ -38,7 +38,7 @@ Resumir: obras cadastradas e situação, custo acumulado por obra, e **quantos l
 Apresentar via `AskUserQuestion`:
 
 1. **Atribuir lançamentos a obras (Recomendado)** — quando há itens no `unassigned`
-2. **Cadastrar/editar obra** — nova obra, ajustar etapas, encerrar obra entregue
+2. **Cadastrar/editar obra** — nova obra, ajustar etapas, opção pelo RET, encerrar obra entregue
 3. **Configurar tipos de custo** — criar os padrões e mapear categorias para herança automática
 4. **Só relatório** — resultado por obra, sem criar nada
 
@@ -63,6 +63,8 @@ Na dúvida sobre a etapa, atribua só a obra (omita `project_phase_id`). Etapa e
 3. Ajustar etapas se o gestor tiver cronograma próprio: `save_project(id, phases: [...])`
 
 Status: `planejamento` → `em_obra` → `entregue` → `encerrada`.
+
+RET da obra (confirme com o gestor/contador): `save_project(id, ret_modality: "geral"|"interesse_social", ret_opted_at: "YYYY-MM", ret_cnpj?, ret_ibs_cbs_option?)`; `ret_modality: ""` remove. Detalhe na skill `project-management`.
 
 Para tirar uma obra dos seletores sem perder histórico: `save_project(id, status: "encerrada")`. `delete_project` só funciona em obra sem nenhum lançamento.
 
@@ -93,5 +95,6 @@ Margem negativa em obra `em_obra` é **normal** — a obra gasta antes de vender
 - Cadastro de obra/tipo é escrita direta (admin); **atribuição a lançamento é sempre sugestão**
 - `list_projects` antes de qualquer `link_project` — IDs mudam por tenant
 - Etapa precisa pertencer à obra informada, senão a action recusa
+- Aluguel e rendimento de aplicação não levam obra — com obra no RET, entrariam na base do imposto
 - Omita `cost_type_id` para herdar da categoria — só informe para sobrescrever
 - Custo sem obra distorce o resultado de todas as obras: trate o `unassigned` como prioridade

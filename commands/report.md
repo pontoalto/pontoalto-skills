@@ -62,7 +62,7 @@ As duas views de `get_cost_analysis` do mesmo período compartilham cache no ser
 
 **Regime do DRE**: o padrão é competência (`basis=competencia`). Se o gestor pedir "DRE por caixa" / "regime de caixa", passar `basis=caixa` em `get_reports` e indicar o regime no cabeçalho do relatório.
 
-**DRE Contábil e impostos**: se o gestor pedir o DRE contábil, os impostos ou as guias do mês, chamar também `get_reports(report=dre_contabil, from=YYYY-MM-DD, to=YYYY-MM-DD)`, depois das outras (também é pesada). Apresentar a tabela de impostos (`taxes`: imposto, base, alíquota, valor, vencimento) e repassar os `warnings`. Não confrontar com as guias pagas do extrato — no contábil vale o imposto do mês da nota (skill `financial-domain`). Com o aviso "Sem perfil fiscal vigente", dizer que o imposto não foi calculado.
+**DRE Contábil e impostos**: se o gestor pedir o DRE contábil, os impostos ou as guias do mês, chamar também `get_reports(report=dre_contabil, from=YYYY-MM-DD, to=YYYY-MM-DD)`, depois das outras (também é pesada). Apresentar a tabela de impostos (`taxes`: imposto, base, alíquota, valor, vencimento) e repassar os `warnings`. Não confrontar com as guias pagas do extrato — no contábil vale o imposto do mês da nota (skill `financial-domain`). Com o aviso "Sem perfil fiscal vigente", dizer que o imposto do regime não foi calculado (o RET das obras é calculado mesmo assim). Em incorporadora com obra no RET, os impostos "RET — …" trazem uma linha por obra no memorial e o código do DARF.
 
 ## Formato de Saída
 
