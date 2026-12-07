@@ -1,7 +1,7 @@
 ---
 name: cost-analysis
-description: "Análise de custos e margem por item vendido no PontoAlto: as sete views do get_cost_analysis (summary, by_service, by_provider, top_costly, missing_costs, execution_coverage, breakdown), base venda vs produção, margem bruta vs margem de contribuição, markup, e a action set_item_cost para cadastrar o custo que falta pela inbox."
-version: 0.2.1
+description: "Análise de custos e margem por item vendido no PontoAlto: as sete views do get_cost_analysis (summary, by_service, by_provider, top_costly, missing_costs, execution_coverage, breakdown), base venda vs produção, margem bruta vs margem de contribuição, markup, a action set_item_cost para cadastrar o custo que falta e a set_cost_premises para recalibrar as premissas pelo extrato, as duas pela inbox."
+version: 0.3.0
 ---
 
 # Análise de Custos
@@ -68,7 +68,7 @@ Na base venda a coverage não diz nada (tudo é `executed`): só rode nela para 
 ## Margem bruta, margem de contribuição e markup
 
 - **Margem bruta** = receita − custo direto do item. É o que `margin` / `gross_margin` mostram.
-- **Margem de contribuição** = margem bruta − premissas. As **premissas** são um percentual de estrutura (aluguel, folha administrativa, impostos) configurado pelo gestor na tela de Análise de Custos e aplicado sobre a receita. `summary` devolve `premises_pct` e `premises_total`.
+- **Margem de contribuição** = margem bruta − premissas. As **premissas** são os gastos que andam junto com a venda e não estão no custo do item — imposto sobre a venda, taxa de cartão, frete, devoluções, comissão —, cada um como % da receita. Custo fixo (aluguel, folha administrativa) **não** é premissa: ele fica abaixo da margem de contribuição. `summary` devolve `premises_pct`, `premises_total` e a lista em `premises` (nome, percentual, ativa — inativas incluídas). Para recalibrar, veja § Recalibrar as premissas.
 - **Markup** vem como **multiplicador**, não percentual: `2,86x` significa preço 2,86 vezes o custo. Nunca leia markup como porcentagem de margem — são escalas diferentes (`2,86x` equivale a 65% de margem bruta).
 
 Se `premises_pct` estiver em 0%, a margem de contribuição é igual à bruta — avise o gestor que as premissas não estão configuradas em vez de apresentar as duas como se fossem análises distintas.
@@ -79,7 +79,7 @@ Se `premises_pct` estiver em 0%, a margem de contribuição é igual à bruta �
 
 | View                 | Responde                                                | Campos-chave |
 |----------------------|---------------------------------------------------------|--------------|
-| `summary`            | Como foi o período no total                              | `total_revenue`, `total_cost`, `gross_margin_pct`, `contribution_margin_pct`, `premises_pct`, `sale_count` |
+| `summary`            | Como foi o período no total                              | `total_revenue`, `total_cost`, `gross_margin_pct`, `contribution_margin_pct`, `premises_pct`, `premises`, `sale_count` |
 | `missing_costs`      | Em que a margem está mentindo                            | `reason`, `revenue`, `avg_revenue`, `provider_name`, `cost_item_id` |
 | `by_service`         | Qual tipo de item sustenta o resultado                   | `type`, `revenue`, `margin_pct`, `markup`, `contribution_margin_pct` |
 | `by_provider`        | Quanto custa cada fornecedor/executante                  | `total_cost`, `avg_cost`, `cost_pct`, `margin_pct` |
@@ -151,6 +151,46 @@ A lacuna que o `missing_costs` aponta se fecha por sugestão na inbox, como qual
 Ao apresentar a lista, entregue **acionável**: nome do item, receita do período, quantidade, executante sugerido (`provider_name`) e a receita média por unidade (`avg_revenue`) — é a referência que o gestor usa para julgar se o custo proposto faz sentido.
 
 O gestor aprova pela inbox, e o undo reverte por inteiro: apaga a vigência criada e também o item, quando foi a sugestão que o criou.
+
+## Recalibrar as premissas: `set_cost_premises`
+
+As premissas são configuração, mas mudam o resultado de toda a análise (e do LTV, quando ele não tem premissas próprias). Por isso a troca passa pela inbox como qualquer outra escrita, com desfazer.
+
+**Medir pelo extrato, não chutar.** Para cada premissa, some a categoria correspondente em 3 meses fechados e divida pela `total_revenue` do `summary` dos mesmos meses (mesma base — venda para produto). Mostre ao gestor a tabela mês a mês antes de propor:
+
+| Premissa | Onde medir | Cuidado |
+|----------|------------|---------|
+| Imposto sobre a venda | DAS no Simples; PIS/COFINS/ISS/ICMS nos outros regimes | O DAS pago no mês M é da receita de M−1 e oscila. Compare com a receita do mês anterior e, se houver tendência, prefira o mais recente. Confirme a alíquota efetiva com o contador quando o número parecer baixo (venda sem nota não entra na base do DAS) |
+| Taxa de cartão | Taxas MDR + antecipação | Milhares de linhas: pagine `list_transactions(category_id, limit=500, offset)` e some por script. Adquirente sem importação de vendas (repasse líquido direto no banco) não aparece |
+| Frete sobre compras | Frete sobre Compras | Só entra se o custo do item vem da nota **sem** o frete. Se o custo do PDV já embute o frete, contaria duas vezes |
+| Logística de entrega | Combustível, manutenção de veículos, frete de terceiros | Manutenção é semifixa: avise que ela entra como média |
+| Devoluções e embalagens | Devoluções de Vendas, Embalagens | Pequenas, mas recorrentes |
+
+**A sugestão:**
+
+```json
+{
+  "type": "cost_premises",
+  "suggestable_type": "setting",
+  "suggestable_id": 0,
+  "action": "set_cost_premises",
+  "action_params": {
+    "premises": [
+      {"name": "DAS (Simples Nacional)", "percentage": 1.30},
+      {"name": "Taxas de cartão (MDR)", "percentage": 0.60},
+      {"name": "Comissão", "percentage": 2.00, "active": false}
+    ]
+  },
+  "confidence": 75,
+  "reasoning": "Recalibrado pelo extrato de set–nov/2026 sobre a receita de vendas do período: ..."
+}
+```
+
+- A lista **substitui a atual inteira** — o mesmo que o modal da tela grava. Leia as atuais em `summary.premises` e mande de volta, com `active: false`, as que o gestor desligou e quer manter guardadas
+- `suggestable_id=0`: o servidor aponta a sugestão para a configuração de premissas do tenant. Só existe uma sugestão de premissas pendente por vez
+- O servidor recusa nome repetido, percentual fora de 0–100, ativas somando mais de 100% e lista igual à atual
+- O card mostra o total atual → novo e a lista; o undo devolve a configuração anterior exatamente como estava
+- Sem premissas próprias, o LTV passa a usar as novas — diga isso ao gestor junto da proposta
 
 ## Regras de ouro
 

@@ -93,7 +93,7 @@ Depois: tabela de margem por tipo, top itens com pior margem, e a lista acionáv
 
 ## Regras de Ouro
 
-- A única escrita deste command é `set_item_cost`, sempre via sugestão na inbox — margem, DRE e conciliação não se mexem daqui
+- As escritas deste command são `set_item_cost` e `set_cost_premises` (recalibrar as premissas pelo extrato, skill `cost-analysis` § Recalibrar as premissas), sempre via sugestão na inbox — DRE e conciliação não se mexem daqui
 - Custo sem base não vira sugestão: pergunte ao gestor em vez de estimar
 - `missing_costs` primeiro, sempre
 - Informar a base (`basis`) junto de qualquer número; nunca comparar períodos em bases diferentes
