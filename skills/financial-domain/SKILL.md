@@ -1,7 +1,7 @@
 ---
 name: financial-domain
-description: "Contexto de domínio financeiro brasileiro que complementa as instruções do MCP PontoAlto: escala de confidence, regimes tributários, DRE por competência, DRE Contábil e impostos por regime (PIS/COFINS cumulativo × não cumulativo, IRPJ/CSLL anual ou trimestral, prejuízo fiscal, RET da incorporação), taxas de cartão (MDR e antecipação), repasses de adquirente de cartão e tipos de reconciliação."
-version: 0.8.0
+description: "Contexto de domínio financeiro brasileiro que complementa as instruções do MCP PontoAlto: escala de confidence, regimes tributários, DRE por competência, DRE Contábil e impostos por regime (PIS/COFINS cumulativo × não cumulativo, IRPJ/CSLL anual ou trimestral, prejuízo fiscal, RET da incorporação), taxas de cartão (MDR e antecipação), budget por linha do DRE (set_category_budget), repasses de adquirente de cartão e tipos de reconciliação."
+version: 0.9.0
 ---
 
 # PontoAlto — Domínio Financeiro
@@ -109,6 +109,37 @@ Regime Especial de Tributação (Lei 10.931/2004; IN RFB 2.179/2024) para incorp
 
 - **MDR** (taxa da maquininha): fica nas deduções do DRE gerencial (custo variável de cada venda, entra na margem de contribuição) e vai para despesas operacionais no DRE Contábil (dedução contábil é só imposto sobre a venda, devolução e abatimento)
 - **Antecipação de recebíveis**: Resultado Financeiro → Despesas Financeiras nos dois DREs — é decisão de caixa, não custo da venda. Categorize na conta de antecipação de Despesas Financeiras, nunca junto da MDR nas deduções
+
+## Budget do DRE (`set_category_budget`)
+
+O budget é por linha do DRE gerencial (categoria folha) e aparece na tela do DRE nas colunas Budget e Desvio. `get_reports(report=dre)` traz cada linha em `lines` (grupo, categoria, total, % da receita bruta e, quando houver, `budget` com tipo, valor, orçado no período e desvio); `get_budget_comparison` compara cada linha orçada com o realizado dela (`status`: `dentro`/`acima` nas despesas, `atingido`/`abaixo` nas receitas) e os subtotais orçados. Use o **mesmo `basis`** do DRE do tenant (caixa ou competência) nas duas.
+
+**Os dois tipos:**
+- `percentage`: % da receita bruta **realizada** do período. É um orçamento flexível: se a venda cai, o orçado cai junto. Use nas linhas que andam com a venda (compra de mercadoria, frete, MDR, DAS/imposto sobre a venda, devoluções, comissão)
+- `fixed`: **R$ por mês**. No DRE de vários meses o sistema multiplica pelos meses do período (mês parcial pela fração de dias). Use nas linhas fixas (salários, aluguel, contador, sistemas, energia) e nas **receitas** (meta de venda; % sobre a própria receita é circular)
+
+**Como montar:**
+1. `get_reports(dre, basis=…)` mês a mês nos últimos 3 meses fechados (são tools pesadas: uma de cada vez). Monte a tabela linha × mês
+2. Para cada linha: média dos meses, sem o que foi pontual (rescisão, compra de ativo lançada como despesa, multa). Linha que oscila muito, use a mediana e diga por quê
+3. Itens anuais ou semestrais (13º, IPVA, IPTU, férias) **não** entram como média mensal na linha do mês: com budget fixo mensal, o mês do pagamento estoura e os outros sobram. Deixe sem budget ou orce pelo valor anual ÷ 12 e avise o gestor que o desvio só fecha no ano
+4. Uma sugestão por linha (`create_suggestion` modo batch), `start_date` no dia 1 do mês em que passa a valer. Mesmo `start_date` de um budget existente atualiza; data nova abre outra vigência (a anterior vale até a véspera)
+5. No `reasoning`: os valores de cada mês, a média e o que ficou de fora
+
+```json
+{
+  "type": "category_budget",
+  "suggestable_type": "category",
+  "suggestable_id": 58,
+  "action": "set_category_budget",
+  "action_params": {"category_id": 58, "budget_type": "fixed", "budget_value": 5000, "start_date": "2026-12-01"},
+  "confidence": 85,
+  "reasoning": "Aluguel pago: set R$ 5.000,00, out R$ 5.000,00, nov R$ 5.000,00 — contrato fixo."
+}
+```
+
+- Só categoria folha dentro do DRE: categoria com subcategorias ativas é recusada (orce as filhas); categorias fora do DRE (transferências, investimentos, capital) não têm linha
+- **DRE gerencial por caixa**: a linha de compra de mercadorias é o que foi **pago** no mês, não o custo do que foi vendido. A margem de contribuição do DRE caixa oscila com o ritmo de compra; o custo do vendido está em `get_cost_analysis`. Explique isso ao gestor quando o budget de compras for em % da receita
+- Revise o budget junto com as premissas de custo (trimestral): uma sugestão nova com o `start_date` do trimestre
 
 ## Reforço: Exceções ao Modelo de Sugestões
 

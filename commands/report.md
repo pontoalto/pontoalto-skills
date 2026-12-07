@@ -53,14 +53,14 @@ Chamar as tools nesta ordem, uma de cada vez (são todas tools pesadas; o servid
 
 ```
 get_reports(report=dre, from=YYYY-MM-DD, to=YYYY-MM-DD)
-get_budget_comparison(from=YYYY-MM-DD, to=YYYY-MM-DD)
+get_budget_comparison(from=YYYY-MM-DD, to=YYYY-MM-DD, basis=<o mesmo do DRE>)
 get_cost_analysis(view=by_service, from=YYYY-MM-DD, to=YYYY-MM-DD)
 get_cost_analysis(view=missing_costs, from=YYYY-MM-DD, to=YYYY-MM-DD)
 ```
 
 As duas views de `get_cost_analysis` do mesmo período compartilham cache no servidor: a segunda é barata se vier depois da primeira. Se vier `Servidor ocupado, tente novamente em alguns segundos`, aguarde 10 s e repita a mesma chamada uma vez.
 
-**Regime do DRE**: o padrão é competência (`basis=competencia`). Se o gestor pedir "DRE por caixa" / "regime de caixa", passar `basis=caixa` em `get_reports` e indicar o regime no cabeçalho do relatório.
+**Regime do DRE**: o padrão é competência (`basis=competencia`). Se o gestor pedir "DRE por caixa" / "regime de caixa", passar `basis=caixa` em `get_reports` e em `get_budget_comparison` e indicar o regime no cabeçalho do relatório.
 
 **DRE Contábil e impostos**: se o gestor pedir o DRE contábil, os impostos ou as guias do mês, chamar também `get_reports(report=dre_contabil, from=YYYY-MM-DD, to=YYYY-MM-DD)`, depois das outras (também é pesada). Apresentar a tabela de impostos (`taxes`: imposto, base, alíquota, valor, vencimento) e repassar os `warnings`. Não confrontar com as guias pagas do extrato — no contábil vale o imposto do mês da nota (skill `financial-domain`). Com o aviso "Sem perfil fiscal vigente", dizer que o imposto do regime não foi calculado (o RET das obras é calculado mesmo assim). Em incorporadora com obra no RET, os impostos "RET — …" trazem uma linha por obra no memorial e o código do DARF.
 
@@ -85,9 +85,11 @@ No DRE gerencial, a taxa de cartão (MDR) fica nas Deduções e a taxa de anteci
 
 ### 3. Orçado vs. Realizado
 
-Top 10 categorias com maior variação (% e R$). Destacar:
-- 🟢 Realizado abaixo do orçado (economia)
-- 🔴 Realizado acima do orçado (estouro > 10%)
+Cada linha orçada vem com o realizado **dela** (`actual`), o orçado no período (`budget_amount`), `variance` = realizado − orçado e `status`. Top 10 linhas com maior desvio (% e R$). Destacar:
+- 🟢 Despesa `dentro` (realizado ≤ orçado) e receita `atingido`
+- 🔴 Despesa `acima` (estouro > 10%) e receita `abaixo`
+
+Feche com os subtotais orçados × realizados (`subtotals`: receita líquida, margem de contribuição, resultado). Budget fixo é mensal: no relatório de um mês o orçado é o valor do mês. Sem budget (`categories` vazio), diga que o tenant não tem budget e que ele é montado pelo `/pontoalto:manager` (skill `financial-domain`, seção Budget do DRE).
 
 ### 4. Análise de Custos por Item
 
@@ -112,4 +114,4 @@ Markup vem como multiplicador (`2,86x`), não percentual. Detalhe na skill `cost
 - Sempre informar o período no cabeçalho
 - Sempre mostrar o regime tributário (afeta interpretação)
 - Priorizar linhas do DRE por impacto monetário
-- Se o gestor pedir detalhe de uma linha, usar `list_transactions` com filtro de categoria
+- Linhas do DRE por categoria vêm em `get_reports(dre).lines`; para os lançamentos de uma linha, usar `list_transactions` com filtro de categoria
