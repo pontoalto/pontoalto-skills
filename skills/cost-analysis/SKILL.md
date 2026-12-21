@@ -1,7 +1,7 @@
 ---
 name: cost-analysis
 description: "Análise de custos e margem por item vendido no PontoAlto: as sete views do get_cost_analysis (summary, by_service, by_provider, top_costly, missing_costs, execution_coverage, breakdown), base venda vs produção, margem bruta vs margem de contribuição, markup, a action set_item_cost para cadastrar o custo que falta e a set_cost_premises para recalibrar as premissas pelo extrato, as duas pela inbox."
-version: 0.3.0
+version: 0.4.0
 ---
 
 # Análise de Custos
@@ -33,8 +33,8 @@ Devolve os itens que entraram no período sem custo algum, ordenados por receita
 
 | `reason`       | Significa                                                       | Conserto |
 |----------------|-----------------------------------------------------------------|----------|
-| `sem_cadastro` | Não existe item de custo com esse nome                           | Cadastrar o item de custo na UI, ou importar tabela de preços |
-| `custo_zerado` | O item existe (`cost_item_id` preenchido) mas nenhuma vigência devolveu valor | Adicionar a vigência que falta, para a data e o fornecedor certos |
+| `sem_cadastro` | Não existe item de custo com esse nome                           | Propor `set_item_cost` com `item_name` (§ Cadastrar o custo que falta). Tabela de preços inteira: o gestor importa na tela |
+| `custo_zerado` | O item existe (`cost_item_id` preenchido) mas nenhuma vigência devolveu valor | Propor `set_item_cost` com `cost_item_id`, para a data e o fornecedor certos |
 
 Se `total_revenue_without_cost` for material frente à receita do período, **diga isso antes de qualquer número de margem**: a margem reportada é otimista por construção. O campo `provider_name` de cada item já indica o executante mais frequente — é o candidato natural a receber a vigência.
 

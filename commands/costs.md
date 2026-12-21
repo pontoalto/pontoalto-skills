@@ -45,7 +45,7 @@ Sempre informar em qual `basis` os números foram medidos (a resposta devolve o 
 
 Apresentar via `AskUserQuestion`:
 
-1. **Fechar as lacunas de custo (Recomendado)** — detalhar `missing_costs` com receita, quantidade e executante sugerido, para o gestor cadastrar na tela
+1. **Fechar as lacunas de custo (Recomendado)** — detalhar `missing_costs` com receita, quantidade e executante sugerido, e propor o custo apurado via `set_item_cost` na inbox
 2. **Entender a margem** — `by_service` + `by_provider`, comparando com o mês anterior
 3. **Investigar um item específico** — `top_costly` → `breakdown` do item escolhido
 

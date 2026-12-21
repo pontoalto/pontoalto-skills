@@ -75,7 +75,7 @@ Para cada bill vencida, use a tool dedicada:
 
 1. Pedir ao gestor a lista de contas (tipo, valor, descrição, vencimento, opcional: categoria, fornecedor, recorrência)
 2. `list_bills(recurring_only=true)` — verificar se já existe série semelhante (evitar duplicar)
-3. `list_rules` + `list_categorization_rules` — sugerir `category_id` quando houver regra ativa que case com a descrição
+3. `list_rules(type=categorization)` — sugerir `category_id` quando houver regra ativa que case com a descrição
 4. Para cada nova conta: criar sugestão `create_bill` com `suggestable_type="transaction"` apontando para uma transação representativa (ex.: última fatura paga do mesmo fornecedor)
 5. **Recorrência**: se o gestor confirmar série recorrente, incluir `has_recurrence: true`, `recurrence_mode: "installments"|"always"`, `recurrence_frequency`, `recurrence_count`
 

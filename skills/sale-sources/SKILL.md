@@ -1,7 +1,7 @@
 ---
 name: sale-sources
-description: "Guia canônico para montar, testar e salvar definições de fontes de venda customizadas (custom CSV importers) via MCP, sem precisar acessar o código do sistema. Cobre o DSL declarativo, o loop de preview iterativo, a mapping_table devolvida pelo MCP (agrupada por Sale vs SaleItem, com severity por linha), os novos sinais de debug (skipped_rows, errors estruturados, header_suggestions, dedup_stats, unmapped_csv_columns), o safety net de revert e as exceções ao modelo de sugestões."
-version: 0.4.0
+description: "Guia canônico para montar, testar e salvar definições de fontes de venda customizadas (custom CSV importers) via MCP, sem precisar acessar o código do sistema. Cobre o DSL declarativo, o loop de preview iterativo, a mapping_table devolvida pelo MCP (agrupada por Sale vs SaleItem, com severity por linha), os sinais de debug (skipped_rows, errors estruturados, header_suggestions, dedup_stats, unmapped_csv_columns), o safety net de revert e as exceções ao modelo de sugestões."
+version: 0.5.0
 ---
 
 # PontoAlto — Fontes de Venda Customizadas
@@ -37,7 +37,7 @@ Todas no prefixo do servidor escolhido (`mcp__claude_ai_Ponto_Alto__` ou `mcp__p
 
 `save_sale_source_definition`, `delete_sale_source_definition` e `revert_sale_source_definition` são **escrita direta, sem sugestão na inbox** — alinhado com `financial-domain` § Exceções. O motivo: o ciclo preview → ajustar → preview → salvar ficaria inviável passando por aprovação manual a cada passo.
 
-**Compensação:** sempre mostre ao gestor um resumo do que vai salvar (nome, key, contagem de campos mapeados, se é create ou update) e peça confirmação via `AskUserQuestion` antes de chamar `save_sale_source_definition`. O `revert_sale_source_definition` também precisa de confirmação antes — só use quando o gestor pedir explicitamente ou quando o save imediatamente anterior ficou claramente errado.
+**Compensação:** sempre mostre ao gestor um resumo do que vai salvar (nome, key, contagem de campos mapeados, se é create ou update) e peça confirmação via `AskUserQuestion` antes de chamar `save_sale_source_definition`. Para `delete_sale_source_definition`, o mesmo: resumo (nome, key, `sale_imports_count`) e uma confirmação. O `revert_sale_source_definition` também precisa de confirmação antes — só use quando o gestor pedir explicitamente ou quando o save imediatamente anterior ficou claramente errado.
 
 ## Fluxo recomendado (8 passos)
 
@@ -94,7 +94,7 @@ Se precisar de um template mais rico baseado em uma fonte real já cadastrada no
 preview_sale_source_definition(csv_content=<amostra>, spec=<spec_atual>)
 ```
 
-O retorno tem um campo `mapping_table` agrupado por tabela alvo — **`sale`** (3 colunas que populam `sales`) e **`sale_item`** (8 colunas que populam `sale_items`). Cada linha carrega agora um campo `severity`:
+O retorno tem um campo `mapping_table` agrupado por tabela alvo — **`sale`** (3 colunas que populam `sales`) e **`sale_item`** (8 colunas que populam `sale_items`). Cada linha carrega um campo `severity`:
 
 ```jsonc
 {
@@ -120,13 +120,13 @@ O retorno tem um campo `mapping_table` agrupado por tabela alvo — **`sale`** (
 
 **Regra crítica:** `customer.reference` com `severity=critical` é o bug mais comum — todos os itens caem num mesmo Sale. Se aparecer, pergunte imediatamente qual coluna do CSV contém o identificador único do comprador/pedido.
 
-**Além da `mapping_table`, o preview agora devolve cinco sinais de debug** que o gestor/agente pode usar sem voltar ao CSV:
+**Além da `mapping_table`, o preview devolve cinco sinais de debug** que o gestor/agente pode usar sem voltar ao CSV:
 
 - **`header_suggestions`** — para cada header ausente em `missing_headers`, sugere o header mais parecido do CSV (Levenshtein case+trim insensitive). Se você vê `{expected: "Total Pago", closest_csv_header: "total_pago", distance: 2}`, é quase certo que o gestor só precisa corrigir o nome na spec.
 - **`unmapped_csv_columns`** — lista os headers do CSV que nenhuma expressão da spec referencia. Candidatos naturais a entrar em `raw_data` para auditoria. Apresente como "colunas no CSV que a spec ignora" e pergunte se deveriam ser preservadas.
 - **`skipped_rows`** — array de até 20 exemplos `{line, reason, filter_index, filter_type, raw_line}` explicando POR QUÊ cada linha foi pulada. Se `skipped_count > 0`, sempre mostre pelo menos 1-2 exemplos para o gestor confirmar que é de propósito.
-- **`errors`** — agora é um array de objetos `{line, message, raw_line}` (não mais strings flat). Quando um row explode, o gestor vê a linha exata do CSV que causou o problema.
-- **`dedup_stats`** — `{items_before, items_after, duplicates}`. Quando > 0 duplicatas, mostre ao gestor: pode ser dedup legítimo OU dedup_key muito restritivo (ex: apenas `description`+`total_paid` sem `reference_date` colapsa duas vendas legítimas em dias diferentes).
+- **`errors`** — array de objetos `{line, message, raw_line}`. Quando um row explode, o gestor vê a linha exata do CSV que causou o problema.
+- **`dedup_stats`** — `{items_before, items_after, duplicates}`. Quando > 0 duplicatas, mostre ao gestor: pode ser dedup legítimo OU `dedup_key` muito frouxo (ex: apenas `description`+`total_paid` sem `reference_date` colapsa duas vendas legítimas em dias diferentes).
 
 Também use `sales` (array agrupado) para mostrar **quantas vendas vão ser criadas** (não só itens) — se o gestor espera 30 vendas e `sales_count` = 1, `customer.reference` ou `grouping_key` está errado.
 
@@ -189,7 +189,7 @@ Se confirmado:
 save_sale_source_definition(key="xpto_vendas", name="Vendas Sistema XPTO", spec=<spec_final>)
 ```
 
-A tool valida via `SpecValidator::validateDetailed`. Se a spec for inválida, o erro retornado agora carrega `[code] field: message — Dica: fix_hint` por erro, separado por ` | `. Exemplo: `[missing_required_field] fields.description: Campo obrigatório 'description' ausente. Dica: Declare fields.description: {'from': '<header>'}`. Use essa mensagem para corrigir sem precisar perguntar ao gestor.
+A tool valida via `SpecValidator::validateDetailed`. Se a spec for inválida, o erro retornado carrega `[code] field: message — Dica: fix_hint` por erro, separado por ` | `. Exemplo: `[missing_required_field] fields.description: Campo obrigatório 'description' ausente. Dica: Declare fields.description: {'from': '<header>'}`. Use essa mensagem para corrigir sem precisar perguntar ao gestor.
 
 ### 8. Orientar o gestor e manter a rede de segurança
 
@@ -201,7 +201,7 @@ Se **logo após salvar** o gestor perceber que algo ficou errado (ex: mapeou a c
 revert_sale_source_definition(key="xpto_vendas")
 ```
 
-Essa tool lê o activity log e restaura a spec imediatamente anterior. Só reverte UMA versão por chamada — cada revert gera um novo entry no log, então é possível andar para trás passo a passo. Falha se não houver histórico de update (fonte recém-criada). **Nunca chame sem confirmação dupla com o gestor** — é escrita direta e sobrescreve a spec atual.
+Essa tool lê o activity log e restaura a spec imediatamente anterior. Só reverte UMA versão por chamada — cada revert gera um novo entry no log, então é possível andar para trás passo a passo. Falha se não houver histórico de update (fonte recém-criada). **Nunca chame sem confirmação do gestor** — é escrita direta e sobrescreve a spec atual.
 
 ## Regras de ouro
 
@@ -213,7 +213,7 @@ Essa tool lê o activity log e restaura a spec imediatamente anterior. Só rever
 - **Nunca invente chaves do DSL.** Se `get_sale_source_dsl_reference` não listou, não existe. `section=core` é suficiente para 90% dos casos — só peça `recipes` quando precisar de exemplos.
 - **Preview é barato, preview sempre.** O loop é: preview → ajustar → preview. Não tente adivinhar a spec de primeira.
 - **Mostre a spec final ao gestor antes de salvar** (mesmo que ele não entenda JSON — ele precisa ver nome, key e mapping_table renderizada).
-- **Deleção só com confirmação dupla.** `delete_sale_source_definition` falha se há imports vinculados — se falhar, **não** tente forçar; explique que há histórico preso e sugira apenas desabilitar (`enabled=false` via save).
+- **Deleção só com confirmação do gestor, depois do resumo.** `delete_sale_source_definition` falha se há imports vinculados — se falhar, **não** tente forçar; explique que há histórico preso e sugira apenas desabilitar (`enabled=false` via save).
 - **Revert é rede de segurança, não atalho.** Só chame `revert_sale_source_definition` quando o save imediatamente anterior ficou claramente errado e o gestor confirmou.
 - **Admin-only.** Se o gestor não for admin, a tool vai falhar com 403 — explique o porquê ao invés de tentar contornar.
 

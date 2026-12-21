@@ -1,7 +1,7 @@
 ---
 name: provider-management
 description: "Ajuste de datas de competência (de lançamentos e de contas agendadas), vinculação de fornecedores a transações e identificação de quem pagou ou recebeu no PontoAlto: analyze_provider_payments, link_provider, create_provider, set_competence_date, set_label."
-version: 0.4.0
+version: 0.5.0
 ---
 
 # Competência e Fornecedores
@@ -39,9 +39,9 @@ Transações de despesa precisam estar vinculadas ao fornecedor correto para an�
 **Drill-down raw:** quando o agrupamento do `analyze_provider_payments` não bate com o esperado (grupos grandes demais, pattern fragmentado) ou quando precisa focar em valores altos: `list_transactions(type=debit, has_provider=false, amount_min=<valor>, date_from=..., date_to=...)` lista as despesas órfãs sem agrupar.
 
 **Como agir:**
-1. Para matches com fornecedor existente: `bulk_create_suggestions` com `provider_groups=[...]`. Cria automaticamente **cadeia** (regra de vinculação + link) para cada grupo com `create_rule: true` — o par aparece na inbox como card único e é aceito/rejeitado atomicamente.
+1. Para matches com fornecedor existente: uma `create_suggestion_chain` por fornecedor, com `create_provider_linking_rule` → `link_provider` — o par aparece na inbox como card único e é aceito/rejeitado atomicamente. Se a regra já existe em `list_rules(type=provider)`, basta `link_provider`, com `create_suggestion` em modo batch.
 2. Para empresas sem fornecedor cadastrado: usar `create_suggestion_chain` encadeando `create_provider` → `create_provider_linking_rule` → `link_provider` (ver § Criar Fornecedor Novo em Cadeia abaixo).
-3. Se há padrões recorrentes com fornecedor existente: o `create_rule: true` do `bulk_create_suggestions` já resolve.
+3. `bulk_create_suggestions` com `provider_groups=[...]` **não vincula fornecedor**: o nome do grupo só serve para achar os débitos sem categoria, e o que ele cria é regra de categoria + categorização. Use quando o que falta é a categoria.
 
 ## Identificar Quem Pagou ou Recebeu (`set_label`)
 
@@ -87,7 +87,7 @@ Quando `analyze_provider_payments` mostra um grupo de pagamentos sem fornecedor 
 
 ## Criar Regra Isolada (Fornecedor Já Existe e Já Vinculado)
 
-Caso específico: o fornecedor já está cadastrado, transações anteriores já estão vinculadas manualmente, mas **não há regra** que automatize vínculos futuros. Aqui não cabe `bulk_create_suggestions` (sem transações pendentes para linkar) nem cadeia (nada a criar antes). Use `create_suggestion` singular com `action: "create_provider_linking_rule"`.
+Caso específico: o fornecedor já está cadastrado, transações anteriores já estão vinculadas manualmente, mas **não há regra** que automatize vínculos futuros. Aqui não cabe cadeia: não há transação pendente para vincular nem cadastro a criar antes. Use `create_suggestion` singular com `action: "create_provider_linking_rule"`.
 
 **Quando aplicar:**
 - `list_rules(type=provider)` mostra que não existe regra para o provider
@@ -97,6 +97,7 @@ Caso específico: o fornecedor já está cadastrado, transações anteriores já
 **Payload:**
 ```json
 {
+  "type": "create_rule",
   "suggestable_type": "transaction",
   "suggestable_id": <tx_id_âncora representativa do padrão>,
   "action": "create_provider_linking_rule",

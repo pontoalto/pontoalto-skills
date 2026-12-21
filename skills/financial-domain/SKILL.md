@@ -1,7 +1,7 @@
 ---
 name: financial-domain
 description: "Contexto de domínio financeiro brasileiro que complementa as instruções do MCP PontoAlto: escala de confidence, regimes tributários, DRE por competência, DRE Contábil e impostos por regime (PIS/COFINS cumulativo × não cumulativo, IRPJ/CSLL anual ou trimestral, prejuízo fiscal, RET da incorporação), taxas de cartão (MDR e antecipação), budget por linha do DRE (set_category_budget), repasses de adquirente de cartão e tipos de reconciliação."
-version: 0.9.0
+version: 0.10.0
 ---
 
 # PontoAlto — Domínio Financeiro
@@ -145,7 +145,7 @@ O budget é por linha do DRE gerencial (categoria folha) e aparece na tela do DR
 
 O MCP deixa claro que escrita passa por sugestões. Estas exceções gravam direto, sem passar pelo inbox:
 
-- `create_settlements` — liquida repasses de cartão em lote
+- `create_settlements` — liquida repasses de cartão em lote (única que dispensa confirmação)
 - `create_cash_settlements` — cria recebíveis de vendas em dinheiro
 - `save_sale_source_definition` — salva fonte de venda customizada (admin-only, com loop de preview antes do save)
 - `delete_sale_source_definition` — apaga fonte de venda customizada (admin-only)
@@ -155,7 +155,7 @@ O MCP deixa claro que escrita passa por sugestões. Estas exceções gravam dire
 
 A linha divisória é **cadastro vs dado financeiro**. Cadastrar uma obra é configuração administrativa e grava direto; **atribuir** essa obra a lançamentos altera o resultado contábil e passa pela inbox, via action `link_project`. Não confunda os dois — não existe tool de escrita direta para atribuir obra.
 
-Nessas exceções, sempre peça confirmação explícita ao gestor antes de gravar. Nas demais operações: sempre via `create_suggestion` / `bulk_create_suggestions` / `create_suggestion_chain`. **A aprovação acontece manualmente pela UI do PontoAlto** — o plugin cria sugestões e para aí. Não chame `approve_suggestion`, `bulk_approve_suggestions` nem `confirm_approval` no CLI; o gestor revisa e aprova pela inbox visual.
+Nessas exceções, peça uma confirmação explícita ao gestor antes de gravar, menos em `create_settlements`: liquide direto e reporte quantos repasses foram criados e o valor total. Nas demais operações: sempre via `create_suggestion` / `bulk_create_suggestions` / `create_suggestion_chain`. **A aprovação acontece manualmente pela UI do PontoAlto** — o plugin cria sugestões e para aí. Não chame `approve_suggestion`, `bulk_approve_suggestions` nem `confirm_approval` no CLI; o gestor revisa e aprova pela inbox visual.
 
 ## Encadeamento de Actions (Cadeias)
 
@@ -163,7 +163,7 @@ Quando uma operação precisa de N passos onde o step seguinte depende do anteri
 
 **Duas formas de criar cadeias:**
 
-1. **Auto-chain (implícito) — `bulk_create_suggestions` com `create_rule: true`** — o par categorize+rule gerado para um mesmo grupo já nasce encadeado (`chain_id` compartilhado, rule executa antes da categorização). **Não precisa fazer nada diferente** — é o comportamento padrão do fluxo automático de categorização e de fornecedores (provider_groups).
+1. **Auto-chain (implícito) — `bulk_create_suggestions` com `create_rule: true`** — o par categorize+rule gerado para um mesmo grupo já nasce encadeado (`chain_id` compartilhado, rule executa antes da categorização). **Não precisa fazer nada diferente** — é o comportamento padrão do fluxo automático de categorização, tanto em `groups` quanto em `provider_groups`. Nenhum dos dois vincula fornecedor.
 
 2. **Explícito — `create_suggestion_chain(steps=[...])`** — use quando precisar encadear **criação de entidade nova** antes da regra/aplicação. Exemplos:
    - `create_category` (nova) → `create_categorization_rule` → `categorize_transaction`
@@ -220,7 +220,7 @@ Quando uma operação precisa de N passos onde o step seguinte depende do anteri
 - Undo reverte a cadeia inteira em ordem inversa (desfaz categorização → deleta regra → deleta categoria)
 
 **Quando NÃO usar cadeia:**
-- Se a categoria/fornecedor **já existe** e você só precisa criar regra+aplicar, `bulk_create_suggestions` com `create_rule: true` resolve (auto-chain)
+- Se a categoria **já existe** e você só precisa criar regra+aplicar, `bulk_create_suggestions` com `create_rule: true` resolve (auto-chain). Para fornecedor que já existe, a cadeia é necessária: `create_provider_linking_rule` → `link_provider`
 - Se for uma operação isolada (só categorizar sem regra), `create_suggestion` modo singular ou batch
 
 ## Higiene de Inbox (reject / delete)

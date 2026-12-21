@@ -1,7 +1,7 @@
 ---
 name: categorization
 description: "Fluxo completo de categorização de transações no PontoAlto: automático (analyze_uncategorized + suggest_category + bulk_create_suggestions), consulta (listar para WhatsApp), manual (gestor informa categoria) e divisão de lançamentos (split_transaction)."
-version: 0.5.0
+version: 0.6.0
 ---
 
 # Categorização de Lançamentos
@@ -10,7 +10,7 @@ Transações importadas chegam sem categoria. O gestor precisa categorizar todas
 
 **Como verificar:** `transaction_stats` → `count_uncategorized`. Se > 0, há trabalho.
 
-**OBRIGATÓRIO — Formato WhatsApp:** quando listar transações para o gestor consultar a equipe, use **texto simples** — formato `N. DD/MM — Nome — R$ Valor`, sem tabelas markdown, pipes (`|`) ou negrito. Ver § Fluxo consulta.
+**OBRIGATÓRIO — Formato WhatsApp:** quando listar transações para o gestor consultar a equipe, siga o modelo de § Fluxo consulta: lista numerada, nome entre asteriscos simples (negrito do WhatsApp), sem tabelas markdown, pipes (`|`) ou `**`.
 
 **OBRIGATÓRIO — Regras de categorização:** ao criar sugestões via `bulk_create_suggestions`, SEMPRE incluir `create_rule: true` e `rule_type: "contains"` em cada grupo/provider_group. Exceções (ver Princípio 2 abaixo): pattern já existe como regra (`list_rules`) ou pattern é ambíguo (usado em categorias diferentes).
 
@@ -187,7 +187,7 @@ create_suggestion({
 **Depois da divisão:**
 - As partes viram lançamentos filhos; o pai **para de contar** no DRE (só as folhas entram) e as partes somem do fluxo de caixa (só a raiz entra). Não há dupla contagem.
 - **Não crie também um `categorize_transaction` para o lançamento pai** — a categoria de cada parte vai dentro do próprio `splits[]`. Categorizar o pai não tem efeito no relatório.
-- Partes sem `category_id` próprio herdam fornecedor e obra do pai. Parte que declara `project_id` próprio precisa declarar também sua `project_phase_id` (a etapa do pai é de outra obra).
+- As partes herdam fornecedor e obra do pai, salvo quando declaram os seus. Parte com `project_id` próprio não herda a etapa (a do pai é de outra obra): informe `project_phase_id` ou ela fica sem etapa.
 - Dividir de novo um lançamento já dividido substitui as partes anteriores.
 - O gestor pode desfazer pela inbox: as partes são removidas e o lançamento volta inteiro.
 

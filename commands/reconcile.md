@@ -38,8 +38,8 @@ Resumir: quantas pendências em cada categoria e valor total.
 
 Apresentar via `AskUserQuestion` (até 3 opções, baseado no que tem pendente):
 
-1. **Liquidar repasses de cartão** — se `list_settlements` > 0 → `create_settlements` (escrita direta, sem sugestão)
-2. **Liquidar vendas em dinheiro** — se `list_cash_sales` > 0 → `create_cash_settlements` (escrita direta, sem sugestão)
+1. **Liquidar repasses de cartão** — se `list_settlements` > 0 → `create_settlements` (escrita direta, sem sugestão e sem pedir outra confirmação)
+2. **Liquidar vendas em dinheiro** — se `list_cash_sales` > 0 → `create_cash_settlements` (escrita direta, sem sugestão). Mostrar quantidade e valor total na própria opção: escolhê-la vale como confirmação
 3. **Conciliar vendas** — se `list_sales(unreconciled)` > 0 → `analyze_unreconciled_sales` + sugestões `reconcile_sale`
 
 Executar um subfluxo por vez, reportar resultado, perguntar se quer continuar para o próximo.

@@ -44,9 +44,9 @@ Apresentar via `AskUserQuestion`:
 ## Vincular Fornecedores — Detalhe
 
 1. `analyze_provider_payments` → grupos com/sem match
-2. **Match com fornecedor existente (confidence ≥ 85)** — criar sugestões `link_provider` em lote via `bulk_create_suggestions` com `create_rule: true` (tipo `contains`)
-3. **Empresa sem fornecedor cadastrado** — sugerir `create_provider` + `link_provider` no mesmo lote
-4. **Padrão recorrente confirmado** — incluir sugestão `create_provider_linking_rule` para automatizar próximos meses
+2. **Match com fornecedor existente (confidence ≥ 85)** — uma cadeia por fornecedor via `create_suggestion_chain`: `create_provider_linking_rule` (`contains`) → `link_provider`. Se `list_rules` já tiver a regra, só `link_provider`, com `create_suggestion` em modo batch. `bulk_create_suggestions` **não** vincula fornecedor — ele só cria categorização
+3. **Empresa sem fornecedor cadastrado** — cadeia `create_provider` → `create_provider_linking_rule` → `link_provider` (skill `provider-management` § Criar Fornecedor Novo em Cadeia)
+4. **Já vinculado à mão, sem regra** — `create_provider_linking_rule` isolada para automatizar os próximos meses
 
 ## Ajustar Competência — Detalhe
 

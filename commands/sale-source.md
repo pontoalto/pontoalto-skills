@@ -33,7 +33,7 @@ Siga o fluxo completo descrito em `sale-sources/SKILL.md`. Ele cobre:
 - Carregamento do DSL via `get_sale_source_dsl_reference` (default `section=core` — compacto; passe `section=recipes` quando precisar de exemplos prontos).
 - Escolha do template via `get_sale_source_spec_template` (estilos `minimal`, `basic_1to1`, `grouped`). Para perfis mais ricos, use `get_sale_source_definition` em uma fonte já cadastrada como ponto de partida.
 - Loop de preview via `preview_sale_source_definition` analisando `mapping_table` (com `severity`), `header_suggestions`, `skipped_rows`, `errors` estruturados, `dedup_stats` e `unmapped_csv_columns`.
-- Confirmação dupla + `save_sale_source_definition`.
+- Resumo, uma confirmação e `save_sale_source_definition`.
 - Safety net: `revert_sale_source_definition` restaura a versão anterior se algo deu errado.
 
 **Não reescreva o fluxo aqui.** Se for preciso ajustar, edite `sale-sources/SKILL.md` (fonte única).
@@ -43,6 +43,6 @@ Siga o fluxo completo descrito em `sale-sources/SKILL.md`. Ele cobre:
 - **Preview sempre.** Nunca salvar sem pelo menos uma rodada de `preview_sale_source_definition` com `status=ok`.
 - **A `mapping_table` do MCP é autoritativa** — renderize sempre a partir do payload, nunca de cabeça. Atenção redobrada em linhas com `severity=critical`.
 - **Nunca invente chaves do DSL.** Se `get_sale_source_dsl_reference` não listar, não existe.
-- **Confirmação dupla antes de salvar ou deletar.** `save_sale_source_definition` e `delete_sale_source_definition` são escrita direta.
+- **Uma confirmação, com resumo, antes de salvar ou deletar.** `save_sale_source_definition` e `delete_sale_source_definition` são escrita direta: mostre nome, key, campos mapeados e se vai criar, atualizar ou apagar, e aguarde o ok.
 - **Admin-only.** Sem perfil admin, nenhuma tool desta família funciona.
 - **Se algo der errado depois de salvar**, chame `revert_sale_source_definition(key)` — ele lê o activity log e restaura a spec anterior.

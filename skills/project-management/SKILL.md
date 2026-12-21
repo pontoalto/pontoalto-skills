@@ -1,7 +1,7 @@
 ---
 name: project-management
 description: "Gestão de obras (incorporadora) no PontoAlto: cadastro de obras/etapas/tipos de custo e opção pelo RET via escrita direta, atribuição de lançamentos via sugestões (link_project) e leitura do resultado por obra."
-version: 0.2.0
+version: 0.3.0
 ---
 
 # Obras (Incorporadora)
@@ -85,7 +85,7 @@ Fluxo:
 1. `get_project_results()` → olhar o bloco **`unassigned`**: é a fila de trabalho
 2. `list_transactions(type=debit, date_from, date_to)` → os lançamentos sem obra
 3. `list_projects()` → IDs de obra e etapa
-4. `bulk_create_suggestions` com action `link_project`
+4. `create_suggestion` em modo batch (`suggestions: [...]`) com action `link_project`, uma sugestão por grupo de lançamentos da mesma obra e etapa. `bulk_create_suggestions` **não** serve — ele só cria categorização
 
 Sinais para inferir a obra:
 
@@ -102,6 +102,7 @@ Quando o gestor for categorizar um lote grande que ele sabe ser de uma obra só,
 
 ```json
 {
+  "type": "link_project",
   "suggestable_type": "transaction",
   "suggestable_id": 1234,
   "action": "link_project",
@@ -124,7 +125,7 @@ Quando o gestor for categorizar um lote grande que ele sabe ser de uma obra só,
 
 Nota única que atende duas obras (ex.: caminhão de areia dividido) usa o split que já existe no sistema: o lançamento pai é dividido em filhos, e **cada filho pode ter sua própria obra**.
 
-Os filhos **herdam a obra, a etapa e o tipo de custo do pai**. Então, ao dividir um lançamento já atribuído, sugira `split_transaction` e depois `link_project` **só nas partes que vão para outra obra** — as demais já nascem certas. O relatório conta só os filhos, nunca o pai, então não há duplicação nem valor perdido.
+Os filhos **herdam a obra, a etapa e o tipo de custo do pai**. Então, ao dividir um lançamento já atribuído, informe `project_id` dentro do próprio `splits[]` **só nas partes que vão para outra obra** — as demais já nascem certas, e não é preciso `link_project` depois. Parte com obra própria não herda a etapa do pai: informe `project_phase_id` ou ela fica sem etapa. Parte com categoria própria também não herda o tipo de custo do pai. O relatório conta só os filhos, nunca o pai, então não há duplicação nem valor perdido.
 
 ## Ler o Resultado
 

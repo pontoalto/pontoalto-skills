@@ -16,7 +16,7 @@ Argumento recebido: `$ARGUMENTS`
 - Sem `--local`: tools com prefixo `mcp__claude_ai_Ponto_Alto__` (produção)
 - Com `--local`: tools com prefixo `mcp__pontoalto-local__` (desenvolvimento)
 
-**Período**: se o argumento contiver `YYYY-MM`, usar esse mês. Caso contrário, usar o mês atual fechado (se hoje é dia ≤ 10, oferecer o mês anterior; senão o atual).
+**Período**: se o argumento contiver `YYYY-MM`, usar esse mês. Caso contrário, até o dia 10 propor o mês anterior; depois disso, usar o mês atual e avisar que ele ainda está aberto.
 
 ## Inicialização
 

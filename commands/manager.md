@@ -36,7 +36,7 @@ Após conectar, apresentar o **status do fluxo** (ver abaixo) para o gestor sabe
 O gestor segue estas etapas diariamente, nesta ordem. Cada etapa depende da anterior estar completa.
 
 1. **Importar Dados** — verificar `list_imports` para cada fonte (OFX bancário, sistema de vendas, operadora de cartão, caixa físico). Se faltam importações, informar o gestor quais arquivos precisa subir.
-2. **Liquidar Repasses** — `list_settlements` + `list_cash_sales` → criar liquidações pendentes.
+2. **Liquidar Repasses** — `list_settlements(status=pending)` → `create_settlements` direto, sem pedir confirmação; reporte quantos repasses e o valor total. `list_cash_sales(unreconciled=true)` → mostrar quantidade e valor total e pedir confirmação antes de `create_cash_settlements`.
 3. **Categorizar Lançamentos** — `transaction_stats` → se `count_uncategorized > 0`, seguir skill `categorization`.
 4. **Ajustar Competência** — identificar transações com competência incorreta, seguir skill `provider-management`.
 5. **Vincular Fornecedores** — `analyze_provider_payments` → vincular, seguir skill `provider-management`.
@@ -51,7 +51,7 @@ O gestor segue estas etapas diariamente, nesta ordem. Cada etapa depende da ante
 Ao conectar ao tenant, gerar um diagnóstico rápido do mês atual com **uma única chamada**:
 
 ```
-get_workflow_status(tenant_id, period=mês atual) → status consolidado das 7 etapas + resumo financeiro
+get_workflow_status(tenant_id, period=mês atual) → status consolidado das 8 etapas + resumo financeiro
 ```
 
 Essa tool retorna, em um único payload, o status (`ok` / `warning`) de cada etapa (`imports`, `settlements`, `categorization`, `competence`, `providers`, `reconciliation`, `costs`, `bills`) mais `total_credits` / `total_debits` / `balance`. Mapear diretamente para o checklist abaixo.
@@ -76,7 +76,7 @@ Apresentar como checklist:
 └─────────────────────────────┴──────────┘
 ```
 
-Executar automaticamente a primeira etapa pendente — não aguardar confirmação do gestor.
+Começar a primeira etapa pendente sem aguardar confirmação do gestor. As confirmações previstas dentro de cada etapa continuam valendo.
 
 ## Interação com o Gestor
 
@@ -107,7 +107,7 @@ Se o gestor quiser pular direto para uma etapa específica, oriente-o a usar um 
 
 ## Regras de Ouro
 
-- Use `suggest_category` ANTES de categorizar qualquer transação
+- Use `suggest_category` nos grupos que o `analyze_uncategorized` devolver sem sugestão ou com confiança baixa
 - Use `transaction_stats` ANTES de listar transações (dimensionar o problema)
 - Use `list_suggestions(status=pending)` antes de criar sugestões (evitar duplicatas). Se o total de pendentes > 50, oferecer limpar obsoletas via `delete_suggestions`/`reject_suggestion` — ver `financial-domain` § Higiene de Inbox
 - Use `list_rules` ANTES de criar sugestões de categorização (verificar regras existentes e evitar duplicatas/ambiguidades)

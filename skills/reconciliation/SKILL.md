@@ -1,7 +1,7 @@
 ---
 name: reconciliation
 description: "Liquidação de repasses de cartão e vendas em dinheiro e conciliação de vendas com transações bancárias no PontoAlto."
-version: 0.3.0
+version: 0.4.0
 ---
 
 # Liquidações e Conciliação
@@ -9,8 +9,8 @@ version: 0.3.0
 ## Liquidar Repasses de Cartão e Vendas em Dinheiro
 
 Após importar, criar os lançamentos de liquidação:
-- **Cartão**: `list_settlements` para ver pendentes → `create_settlements` para criar em lote
-- **Dinheiro**: `list_cash_sales` para ver vendas em dinheiro pendentes → `create_cash_settlements` para criar recebíveis
+- **Cartão**: `list_settlements` para ver pendentes → `create_settlements` para criar em lote, sem pedir confirmação. Reporte quantos foram criados, quantos falharam (`failed`) e o valor total
+- **Dinheiro**: `list_cash_sales` para ver vendas em dinheiro pendentes → confirmar com o gestor (quantidade e valor total) → `create_cash_settlements` para criar recebíveis
 
 ## Conciliar Vendas
 

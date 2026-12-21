@@ -36,7 +36,7 @@ Para iterar no plugin com MCP real, crie um `.mcp.json` no root do repo (gitigno
 
 Dev loop: `cd pontoalto-skills && claude --plugin-dir .` → edita SKILL.md ou command → `/reload-plugins` → testa `/pontoalto:manager --local`.
 
-> A flag `--plugin-dir .` é necessária para o Claude Code carregar este diretório como plugin durante desenvolvimento. Sem ela, os commands `/pontoalto:*` não ficam disponíveis.
+> A flag `--plugin-dir .` é necessária para o Claude Code carregar este diretório como plugin durante desenvolvimento. Sem ela, os commands `/pontoalto:*` não aparecem ou, se o plugin estiver instalado pelo marketplace, rodam a cópia instalada, e não este diretório.
 
 ## Convenções
 

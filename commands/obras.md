@@ -50,7 +50,7 @@ Se `unassigned.transaction_count` for 0 e não houver obra cadastrada, comece pe
 2. `list_transactions(type=debit, date_from, date_to)` → lançamentos sem obra
 3. `analyze_provider_payments` → agrupar por fornecedor; empreiteiro costuma atuar numa obra por vez
 4. `list_projects` → IDs de obra e etapa
-5. `bulk_create_suggestions` com action `link_project`, agrupando por fornecedor ou pattern
+5. `create_suggestion` em modo batch (`suggestions: [...]`) com action `link_project`: uma sugestão por grupo (fornecedor ou pattern) da mesma obra, com todos os `transaction_ids`. `bulk_create_suggestions` **não** serve — ele só cria categorização
 
 **Contas são compartilhadas entre obras** — o extrato chega misturado e a conta bancária não indica a obra. Infira por fornecedor, descrição, categoria e data. Sem sinal claro, **pergunte** em vez de chutar.
 
