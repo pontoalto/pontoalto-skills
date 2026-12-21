@@ -1,7 +1,7 @@
 ---
 name: provider-management
 description: "Ajuste de datas de competência (de lançamentos e de contas agendadas), vinculação de fornecedores a transações e identificação de quem pagou ou recebeu no PontoAlto: analyze_provider_payments, link_provider, create_provider, set_competence_date, set_label."
-version: 0.5.0
+version: 0.6.0
 ---
 
 # Competência e Fornecedores
@@ -75,7 +75,7 @@ Quando `analyze_provider_payments` mostra um grupo de pagamentos sem fornecedor 
 **Fluxo:**
 1. `list_providers` → confirmar que o fornecedor não existe (case-insensitive)
 2. Montar cadeia de 3 steps:
-   - `create_provider` (step 0) — `name` (nome da empresa como aparece no extrato)
+   - `create_provider` (step 0) — `name` (nome da empresa como aparece no extrato) e `document` (CNPJ completo, em texto) quando souber: é por ele que a nota fiscal encontra o fornecedor. CPF e documento mascarado são recusados: omita o campo. Se o CNPJ já for de outro fornecedor, o erro traz o ID: vincule a ele em vez de criar
    - `create_provider_linking_rule` (step 1) — pattern do grupo, `rule_type: "contains"`, `provider_id: "$chain.0.created_id"`
    - `link_provider` (step 2) — `transaction_ids: [...]` do grupo, `provider_id: "$chain.0.created_id"`
 3. Chamar `create_suggestion_chain(steps=[...])`
