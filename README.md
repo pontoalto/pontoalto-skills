@@ -91,7 +91,7 @@ Funciona sem acesso ao código do sistema — o Claude guia você por um loop de
 ## Requisitos
 
 - [Claude Code](https://claude.com/claude-code) instalado
-- Acesso ao MCP server do PontoAlto (produção via `claude.ai` ou local via `cdc-dashboard`)
+- Acesso ao MCP server do PontoAlto (produção via `claude.ai` ou local via `pontoalto`)
 - Ao menos um tenant ativo no PontoAlto
 
 ## Instalação

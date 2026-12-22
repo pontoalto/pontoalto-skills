@@ -27,7 +27,7 @@ Para iterar no plugin com MCP real, crie um `.mcp.json` no root do repo (gitigno
     "pontoalto-local": {
       "command": "php",
       "args": ["artisan", "mcp:start", "financial"],
-      "cwd": "/caminho/absoluto/para/cdc-dashboard",
+      "cwd": "/caminho/absoluto/para/pontoalto",
       "env": { "MCP_USER": "1" }
     }
   }
